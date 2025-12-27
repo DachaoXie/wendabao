@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Andressen课堂积分系统</title>
+    <style>
+        :root {
+            --primary: #5b842b;
+            --secondary: #c56750;
+            --highlight: #11b7d4;
+            --gold: #FFD700;
+            --silver: #C0C0C0;
+            --bronze: #CD7F32;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            font-family: '微软雅黑', sans-serif;
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding-top: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--gold);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-title {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.4rem;
+            color: var(--highlight);
+        }
+
+        .file-upload {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .file-upload button {
+            background: #4a7bcc;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .file-upload button:hover {
+            background: #3a6bb8;
+            transform: translateY(-2px);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        select:focus, button:focus {
+            outline: 2px solid var(--highlight);
+        }
+
+        button {
+            background: #a3382a;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        button.export {
+            background: #11b7d4;
+        }
+
+        button.group-add {
+            background: var(--gold);
+            color: #333;
+        }
+
+        #rollDisplay {
+            font-size: 1.8rem;
+            text-align: center;
+            padding: 25px;
+            background: rgba(204, 9, 9, 0.3);
+            border-radius: 15px;
+            margin: 20px 0;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .group-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .group-card {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid var(--highlight);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .group-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .group-header {
+            position: relative;
+            padding-right: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .group-header h3 {
+            font-size: 1.6rem;
+            color: var(--gold);
+        }
+
+        .group-checkbox {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%) scale(1.3);
+            accent-color: #9c3606;
+            cursor: pointer;
+        }
+
+        .selected-group {
+            border-color: var(--gold) !important;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .student-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .student-item:hover {
+            background: rgba(0, 0, 0, 0.3);
+            transform: translateX(5px);
+        }
+
+        .student-name {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .score-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .score-value {
+            min-width: 30px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .score-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .score-btn.minus {
+            background: #dc143c41;
+        }
+
+        .score-btn.plus {
+            background: #32cd3244;
+        }
+
+        .score-btn:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes roll {
+            0% { opacity: 0.5; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0.5; transform: scale(0.9); }
+        }
+
+        .rolling {
+            animation: roll 0.2s infinite;
+            color: var(--gold);
+        }
+
+
+        /* 倒计时面板 */
+        .preset-countdown {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20极px;
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 25px;
+        }
+
+        #presetTimer {
+            font-size: 3.5rem;
+            text-align: center;
+            margin: 20px 0;
+            font-family: system-ui;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            z-index: 1000;
+            animation: fadeInOut 3s forwards;
+            font-size: 1.1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(30px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(30px); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .group-container {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .control-panel {
+                padding: 15px;
+            }
+            
+            .group-card {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>课堂积分管理系统</h1>
+            <div class="subtitle">动态追踪小组与个人表现，激发学习动力</div>
+        </header>
+        
+        <div class="dashboard">
+            <!-- 左侧控制面板 -->
+            <div class="control-panel">
+                <div class="panel-title">📊 控制面板</div>
+                <div class="file-upload">
+                    <button onclick="document.getElementById('excelFile').click()">
+                        📁 上传Excel名单
+                    </button>
+                    <input type="file" id="excelFile" class="file-input" accept=".xlsx,.xls">
+                </div>
+                
+                <select id="scoreSelect">
+                    <option value="3">⭐ 3分题</option>
+                    <option value="2">✨ 2分题</option>
+                    <option value="1">🔹 1分题</option>
+                </select>
+                
+                <button onclick="startRoll()">
+                    🎲 随机点名
+                </button>
+                
+                <button onclick="exportData()" class="export">
+                    📤 导出数据
+                </button>
+                
+                <button onclick="groupOperation(true)" class="group-add">
+                    🌟 全组加分
+                </button>
+            </div>
+            
+            <!-- 中间内容区域 -->
+            <div class="main-content">
+                <div id="rollDisplay">👩🏫 准备就绪，请上传学员名单</div>
+                
+                <div class="group-container" id="groupContainer">
+                    <!-- 小组卡片将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 右侧面板 -->
+            <div class="right-panel">
+                <div class="preset-countdown">
+                    <div class="panel-title">⏱️ 课堂计时器</div>
+                    <select id="timePresets" onchange="startPresetCountdown()">
+                        <option value="0">选择计时时长</option>
+                        <option value="60">1 分钟</option>
+                        <option value="120">2 分钟</option>
+                        <option value="180">3 分钟</option>
+                        <option value="300">5 分钟</option>
+                        <option value="600">10 分钟</option>
+                        <option value="900">15 分钟</option>
+                    </select>
+                    <div id="presetTimer">00:00</div>
+                    
+                </div>
+                
+                <div class="ranking-panel">
+                    <div class="panel-title"></div>
+                    <ul class="ranking-list" id="rankingList">
+                        <!-- 排名将通过JS动态生成 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            课堂积分管理系统 v5.0 | Do not go gentle into that good night
+        </div>
+    </div>
+
+    <script src="lib/xlsx.full.min.js"></script>
+    <script>
+    // 全局变量
+    let groups = {};
+    let allStudents = [];
+    let currentStudent = null;
+    let rollInterval;
+    let isRolling = false;
+    let currentWorkbook = null;
+    let currentSheet = null;
+    let dateColumnIndex = -1;
+    let originalFileName = '';
+    let nameColumnIndex = -1;
+    let groupColumnIndex = -1;
+    let dateColumns = []; // 存储所有日期列的索引
+
+    // 显示通知
+    function showNotification(message) {
+        const notification = document.createElement('div');
+        notification.className = 'notification';
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (document.body.contains(notification)) {
+                document.body.removeChild(notification);
+            }
+        }, 3000);
+    }
+
+    // 文件上传处理
+    document.getElementById('excelFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        originalFileName = file.name;
+        
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                currentWorkbook = XLSX.read(data, {type: 'array'});
+                const sheetName = currentWorkbook.SheetNames[0];
+                currentSheet = currentWorkbook.Sheets[sheetName];
+                
+                // 添加日期列
+                const today = new Date().toLocaleDateString();
+                dateColumnIndex = addDateColumnIfNeeded(currentSheet, today);
+                
+                // 解析数据
+                parseExcelData(currentSheet);
+                
+                updateDisplay();
+                showNotification('学员名单加载成功！');
+            } catch (error) {
+                console.error('Excel解析错误:', error);
+                showNotification('class Begin');
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // 添加日期列
+    function addDateColumnIfNeeded(sheet, date) {
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        let dateColIndex = -1;
+
+        // 检查是否已有今日列
+        for (let col = range.s.c; col <= range.e.c; col++) {
+            const headerCell = XLSX.utils.encode_cell({r: 0, c: col});
+            if (sheet[headerCell] && sheet[headerCell].v === date) {
+                return col;
+            }
+        }
+
+        // 创建新日期列 
+        dateColIndex = range.e.c + 1;
+        const headerCell = XLSX.utils.encode_cell({r: 0, c: dateColIndex});
+        sheet[headerCell] = { t: 's', v: date };
+        
+        // 更新工作表范围
+        range.e.c = dateColIndex;
+        sheet['!ref'] = XLSX.utils.encode_range(range);
+        
+        return dateColIndex;
+    }
+
+    // 解析Excel数据
+    function parseExcelData(sheet) {
+        const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const headers = jsonData[0];
+        
+        // 识别所有日期列
+        dateColumns = [];
+        headers.forEach((header, index) => {
+            if (header && typeof header === 'string' && 
+                (header.match(/\d{1,2}\/\d{1,2}\/\d{4}/) || 
+                 header.match(/\d{4}\/\d{1,2}\/\d{1,2}/) || 
+                 header.match(/\d{1,2}月\d{1,2}日/))) {
+                dateColumns.push(index);
+            }
+        });
+        
+        // 定位关键列
+        const columnMap = {
+            group: headers.findIndex(h => h === "组别"),
+            name: headers.findIndex(h => h === "姓名"),
+            personalScore: headers.findIndex(h => h === "个人得分"),
+            groupScore: headers.findIndex(h => h === "小组得分")
+        };
+
+        // 保存列索引用于后续操作
+        groupColumnIndex = columnMap.group;
+        nameColumnIndex = columnMap.name;
+
+        groups = {};
+        allStudents = [];
+        
+        // 从第二行开始（索引1）是数据行
+        for (let i = 1; i < jsonData.length; i++) {
+            const row = jsonData[i];
+            if (!row || row.length === 0) continue;
+            
+            const groupName = row[columnMap.group];
+            const studentName = row[columnMap.name];
+            
+            // 确保组名和学生名存在
+            if (!groupName || !studentName) continue;
+            
+            // 初始化小组
+            if (!groups[groupName]) {
+                groups[groupName] = {
+                    totalScore: 0,
+                    members: []
+                };
+            }
+            
+            // 创建学生对象
+            const student = {
+                name: studentName,
+                scores: 0, // 初始化为0，后面会重新计算
+                history: [],
+                rowIndex: i  // 行索引
+            };
+            
+            // 添加到小组
+            groups[groupName].members.push(student);
+            allStudents.push(studentName);
+        }
+        
+        saveData();
+    }
+
+    // 更新显示
+     // 修正后的更新显示函数
+    function updateDisplay() {
+        const container = document.getElementById('groupContainer');
+        container.innerHTML = '';
+        
+        Object.entries(groups).forEach(([name, data]) => {
+            const card = document.createElement('div');
+            card.className = 'group-card';
+            
+            // 修正学生列表的HTML生成逻辑
+            card.innerHTML = `
+                <div class="group-header">
+                    <h3>${name}</h3>
+                    <div class="group-score">总分: ${data.totalScore}</div>
+                    <input type="checkbox" class="group-checkbox" 
+                        data-group="${name}"
+                        onchange="toggleGroupSelection('${name}')">
+                </div>
+                <div class="student-list">
+                    ${data.members.map(member => {
+                        // 重要修正：使用安全的HTML拼接方式
+                        return `
+                        <div class="student-item">
+                            <div class="student-name">${member.name}</div>
+                            <div class="score-controls">
+                                <button class="score-btn minus" onclick="modifyScore('${member.name}', -1)">-</button>
+                                <div class="score-value">${member.scores}</div>
+                                <button class="score-btn plus" onclick="modifyScore('${member.name}', 1)">+</button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        
+        updateRanking();
+    }
+
+    // 随机点名功能
+    function startRoll() {
+        if (!allStudents.length) {
+            showNotification('请先上传学生名单！');
+            return;
+        }
+
+        const rollDisplay = document.getElementById('rollDisplay');
+        if (isRolling) {
+            clearInterval(rollInterval);
+            rollDisplay.classList.remove('rolling');
+            isRolling = false;
+            rollDisplay.innerHTML = `🎉 选中学生：<span style="color:#FFD700">${currentStudent}</span>`;
+            return;
+        }
+
+        isRolling = true;
+        rollDisplay.classList.add('rolling');
+        
+        let count = 0;
+        const maxCount = 20;
+        rollInterval = setInterval(() => {
+            currentStudent = allStudents[Math.floor(Math.random() * allStudents.length)];
+            rollDisplay.textContent = `🌀 随机选择中：${currentStudent}`;
+            
+            if (++count >= maxCount) {
+                clearInterval(rollInterval);
+                rollDisplay.classList.remove('rolling');
+                rollDisplay.innerHTML = `🎉 选中学生：<span style="color:#FFD700">${currentStudent}</span>`;
+                isRolling = false;
+            }
+        }, 100);
+    }
+
+    // 修改分数
+    function modifyScore(name, delta) {
+        const scoreValue = parseInt(document.getElementById('scoreSelect').value);
+        let groupName = '';
+        
+        // 查找学生所在小组
+        Object.entries(groups).forEach(([gName, group]) => {
+            const member = group.members.find(m => m.name === name);
+            if (member) {
+                groupName = gName;
+                const change = delta * scoreValue;
+                member.scores += change;
+                
+                // 更新小组总分
+                group.totalScore += change;
+            }
+        });
+        
+        if (groupName) {
+            saveData();
+            updateDisplay();
+            showNotification(`已更新 ${name} 的分数`);
+        }
+    }
+
+    // 小组操作
+    function groupOperation(isAdd) {
+        const scoreValue = parseInt(document.getElementById('scoreSelect').value);
+        const selectedGroups = Array.from(document.querySelectorAll('.group-checkbox:checked'))
+                                   .map(checkbox => checkbox.dataset.group);
+        
+        if (selectedGroups.length === 0) {
+            showNotification('请先选择小组！');
+            return;
+        }
+        
+        selectedGroups.forEach(groupName => {
+            const group = groups[groupName];
+            if (group) {
+                const change = isAdd ? scoreValue : -scoreValue;
+                group.members.forEach(member => {
+                    member.scores += change;
+                });
+                
+                // 更新小组总分
+                group.totalScore += change * group.members.length;
+            }
+        });
+        
+        saveData();
+        updateDisplay();
+        showNotification(`已更新 ${selectedGroups.length} 个小组的分数`);
+    }
+
+    // 切换小组选择
+    function toggleGroupSelection(groupName) {
+        const card = document.querySelector(`[data-group="${groupName}"]`).closest('.group-card');
+        card.classList.toggle('selected-group');
+    }
+
+    // 保存数据到本地存储
+    function saveData() {
+        const saveData = Object.entries(groups).reduce((acc, [groupName, group]) => {
+            acc[groupName] = {
+                totalScore: group.totalScore,
+                members: group.members.map(m => ({
+                    name: m.name,
+                    scores: m.scores,
+                    history: m.history || [],
+                    rowIndex: m.rowIndex
+                }))
+            };
+            return acc;
+        }, {});
+        localStorage.setItem('groupData', JSON.stringify(saveData));
+    }
+
+    // 加载保存的数据
+    function loadSavedData() {
+        const savedData = localStorage.getItem('groupData');
+        if (savedData) {
+            const rawData = JSON.parse(savedData);
+            groups = Object.entries(rawData).reduce((acc, [groupName, group]) => {
+                acc[groupName] = {
+                    totalScore: group.totalScore,
+                    members: group.members.map(m => ({
+                        name: m.name,
+                        scores: m.scores,
+                        history: m.history || [],
+                        rowIndex: m.rowIndex
+                    }))
+                };
+                return acc;
+            }, {});
+            
+            // 重建学生名单
+            allStudents = [];
+            Object.values(groups).forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push(member.name);
+                });
+            });
+            
+            updateDisplay();
+        }
+    }
+
+    // 计算个人总得分（从第一个日期列到当前日期列的和）
+    function calculateStudentTotalScore(sheet, rowIndex) {
+        let total = 0;
+        
+        // 计算所有日期列的和
+        dateColumns.forEach(colIndex => {
+            const cellAddress = XLSX.utils.encode_cell({r: rowIndex, c: colIndex});
+            if (sheet[cellAddress]) {
+                const value = sheet[cellAddress].v;
+                if (typeof value === 'number') {
+                    total += value;
+                } else {
+                    // 尝试转换为数字
+                    const num = parseFloat(value);
+                    if (!isNaN(num)) {
+                        total += num;
+                    }
+                }
+            }
+        });
+        
+        return total;
+    }
+
+    // 导出数据到Excel（带有自动累加功能）
+    function exportData() {
+        if (!currentWorkbook) {
+            showNotification('请先上传Excel文件！');
+            return;
+        }
+
+        const today = new Date().toLocaleDateString();
+        const sheet = currentSheet;
+        
+        // 确保日期列存在
+        dateColumnIndex = addDateColumnIfNeeded(sheet, today);
+        
+        // 确保日期列数组包含当前日期列
+        if (!dateColumns.includes(dateColumnIndex)) {
+            dateColumns.push(dateColumnIndex);
+        }
+        
+        // 获取表范围
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        const lastRow = range.e.r;
+        
+        // 用于记录小组总得分
+        const groupScores = {};
+        
+        // 第一步：写入当天分数到日期列
+        Object.entries(groups).forEach(([groupName, group]) => {
+            group.members.forEach((member) => {
+                if (member.rowIndex !== undefined) {
+                    // 写入当天分数到日期列
+                    const todayCellAddress = XLSX.utils.encode_cell({r: member.rowIndex, c: dateColumnIndex});
+                    sheet[todayCellAddress] = { t: 'n', v: member.scores };
+                }
+            });
+        });
+        
+        // 第二步：重新计算每个人的总得分
+        Object.entries(groups).forEach(([groupName, group]) => {
+            let groupTotal = 0;
+            
+            group.members.forEach(member => {
+                if (member.rowIndex !== undefined) {
+                    // 计算个人总得分
+                    const personalTotal = calculateStudentTotalScore(sheet, member.rowIndex);
+                    
+                    // 写入个人得分列
+                    const personalScoreCell = XLSX.utils.encode_cell({
+                        r: member.rowIndex,
+                        c: 3 // 个人得分列索引
+                    });
+                    sheet[personalScoreCell] = { t: 'n', v: personalTotal };
+                    
+                    // 累加小组总分
+                    groupTotal += personalTotal;
+                }
+            });
+            
+            // 更新小组得分列（只更新第一行）
+            if (group.members.length > 0) {
+                const firstMember = group.members[0];
+                if (firstMember.rowIndex !== undefined) {
+                    const groupScoreCell = XLSX.utils.encode_cell({
+                        r: firstMember.rowIndex,
+                        c: 1 // 小组得分列索引
+                    });
+                    sheet[groupScoreCell] = { t: 'n', v: groupTotal };
+                }
+            }
+        });
+
+        // 保存到原文件 
+        XLSX.writeFile(currentWorkbook, originalFileName || '积分数据.xlsx');
+        showNotification('数据已成功保存到Excel文件！');
+    }
+
+    // 预设倒计时逻辑
+    let presetInterval;
+
+    function startPresetCountdown() {
+        const totalSeconds = parseInt(document.getElementById('timePresets').value);
+        if (!totalSeconds) return;
+
+        clearInterval(presetInterval);
+        let remaining = totalSeconds;
+        
+        function updateDisplay() {
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+            document.getElementById('presetTimer').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            if (remaining <= 0) {
+                clearInterval(presetInterval);
+                document.getElementById('alarmSound').play();
+                document.getElementById('presetTimer').textContent = "时间到!";
+                setTimeout(() => {
+                    document.getElementById('timePresets').value = 0;
+                    document.getElementById('presetTimer').textContent = "00:00";
+                }, 3000);
+            }
+            remaining--;
+        }
+
+        updateDisplay();
+        presetInterval = setInterval(updateDisplay, 1000);
+    }
+
+    // 初始化
+    (function(){
+        // 初始化时加载数据
+        loadSavedData();
+        
+        // 演示数据 - 包含所有学生
+        if (Object.keys(groups).length === 0) {
+            groups = {
+                "第1组": {
+                    totalScore: 0,
+                    members: [
+                        {name: "柏昀杉", scores: 0, history: [], rowIndex: 1},
+                        {name: "马照雄", scores: 0, history: [], rowIndex: 2},
+                        {name: "武子茜", scores: 0, history: [], rowIndex: 3},
+                        {name: "张函玉", scores: 0, history: [], rowIndex: 4},
+                        {name: "张雲翔", scores: 0, history: [], rowIndex: 5},
+                        {name: "周革成", scores: 0, history: [], rowIndex: 6},
+                        {name: "朱玺涵", scores: 0, history: [], rowIndex: 7}
+                    ]
+                },
+                "第2组": {
+                    totalScore: 0,
+                    members: [
+                        {name: "苏子伊", scores: 0, history: [], rowIndex: 8},
+                        {name: "许可人", scores: 0, history: [], rowIndex: 9},
+                        {name: "张琳梓", scores: 0, history: [], rowIndex: 10}
+                    ]
+                },
+                "第3组": {
+                    totalScore: 0,
+                    members: [
+                        {name: "安舒阳", scores: 0, history: [], rowIndex: 11},
+                        {name: "何奕远", scores: 0, history: [], rowIndex: 12},
+                        {name: "宋咏诗", scores: 0, history: [], rowIndex: 13},
+                        {name: "滕佳佑", scores: 0, history: [], rowIndex: 14},
+                        {name: "万朗诚", scores: 0, history: [], rowIndex: 15},
+                        {name: "王凯宁", scores: 0, history: [], rowIndex: 16},
+                        {name: "王宇晨", scores: 0, history: [], rowIndex: 17},
+                        {name: "薛佳汶", scores: 0, history: [], rowIndex: 18},
+                        {name: "闫天翼", scores: 0, history: [], rowIndex: 19},
+                        {name: "杨浩明", scores: 0, history: [], rowIndex: 20},
+                        {name: "张峻溪", scores: 0, history: [], rowIndex: 21},
+                        {name: "赵启宁", scores: 0, history: [], rowIndex: 22},
+                        {name: "朱思瑞", scores: 0, history: [], rowIndex: 23}
+                    ]
+                },
+                "第4组": {
+                    totalScore: 0,
+                    members: [
+                        {name: "李宜泽", scores: 0, history: [], rowIndex: 24},
+                        {name: "刘维恩", scores: 0, history: [], rowIndex: 25},
+                        {name: "刘子瞳", scores: 0, history: [], rowIndex: 26},
+                        {name: "戚栋", scores: 0, history: [], rowIndex: 27},
+                        {name: "权子墉", scores: 0, history: [], rowIndex: 28},
+                        {name: "张亦然", scores: 0, history: [], rowIndex: 29},
+                        {name: "赵子毅", scores: 0, history: [], rowIndex: 30},
+                        {name: "朱奕泽", scores: 0, history: [], rowIndex: 31}
+                    ]
+                }
+            };
+            
+            // 重建学生名单
+            allStudents = [];
+            Object.values(groups).forEach(group => {
+                group.members.forEach(member => {
+                    allStudents.push(member.name);
+                });
+            });
+            
+            updateDisplay();
+        }
+    })();
+    </script>
+</body>
+</html>
